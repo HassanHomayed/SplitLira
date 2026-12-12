@@ -1,0 +1,15 @@
+{
+  "name": "splitlira",
+  "version": "1.0.0",
+  "description": "Split a group bill paid in mixed USD and LBP and see who owes whom.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "start": "npx --yes serve ."
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT"
+}

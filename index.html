@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SplitLira: split a bill in USD and LBP</title>
+  <meta name="description" content="Split a group bill paid in mixed US dollars and Lebanese lira and see who owes whom.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Split<span>Lira</span></h1>
+    <p class="tag">Split a bill paid in <b>$</b> and <b>LBP</b>. See who owes whom.</p>
+  </header>
+
+  <main>
+    <section class="card" aria-labelledby="bill-h">
+      <h2 id="bill-h">1. The bill</h2>
+      <div class="grid2">
+        <label>Bill total
+          <input id="total" inputmode="decimal" autocomplete="off" placeholder="e.g. 48">
+        </label>
+        <label>Bill currency
+          <select id="currency">
+            <option value="USD">USD ($)</option>
+            <option value="LBP">LBP</option>
+          </select>
+        </label>
+      </div>
+      <label>Exchange rate (LBP per $1)
+        <input id="rate" inputmode="numeric" autocomplete="off" value="89,500">
+      </label>
+    </section>
+
+    <section class="card" aria-labelledby="people-h">
+      <h2 id="people-h">2. Who paid what</h2>
+      <p class="hint">Enter what each person actually handed over. Leave 0 if they paid nothing.</p>
+      <div id="people"></div>
+      <button id="add" type="button" class="secondary">+ Add person</button>
+    </section>
+
+    <section class="card" aria-labelledby="result-h" aria-live="polite">
+      <h2 id="result-h">3. Settle up</h2>
+      <div id="errors" class="errors" role="alert"></div>
+      <div id="result"></div>
+      <div class="actions">
+        <button id="copy" type="button" disabled>Copy summary for WhatsApp</button>
+        <button id="reset" type="button" class="secondary">Start over</button>
+      </div>
+      <p id="copied" class="hint" hidden>Copied!</p>
+    </section>
+  </main>
+
+  <footer>
+    <p>No sign-up. Nothing you type leaves your phone.
+      <a href="https://github.com/NabihHarb/SplitLira">Source on GitHub</a></p>
+  </footer>
+
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>
