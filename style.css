@@ -74,6 +74,17 @@ button {
   cursor: pointer;
   min-height: 44px;
 }
+a.button {
+  display: inline-block;
+  text-decoration: none;
+  font-size: 1rem;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  min-height: 44px;
+}
+.feedback { border-color: var(--accent); }
 button:disabled { opacity: 0.45; cursor: default; }
 button.secondary { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
 .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
