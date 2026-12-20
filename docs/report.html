@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SplitLira: Project 2 Report (Team 2)</title>
+<style>
+  @page { size: A4; margin: 20mm 18mm 18mm 18mm; }
+  body { font-family: "Helvetica Neue", Arial, sans-serif; font-size: 11pt; line-height: 1.4; color: #1d2428; }
+  h1 { font-size: 20pt; margin: 0 0 4px; }
+  h1 span { color: #c8102e; }
+  .sub { color: #5f6b70; margin: 0 0 14px; font-size: 10.5pt; }
+  h2 { font-size: 13.5pt; margin: 18px 0 6px; border-bottom: 1.5px solid #0f7b5f; padding-bottom: 3px; }
+  h3 { font-size: 11.5pt; margin: 12px 0 4px; }
+  p { margin: 0 0 8px; }
+  ul, ol { margin: 0 0 8px; padding-left: 20px; }
+  li { margin-bottom: 2px; }
+  table { border-collapse: collapse; width: 100%; font-size: 9.5pt; margin: 6px 0 10px; }
+  th, td { border: 1px solid #d9d5cc; padding: 4px 6px; text-align: left; vertical-align: top; }
+  th { background: #eef7f3; }
+  .fill { background: #fff3a8; padding: 0 3px; border-radius: 2px; }
+  .box { background: #f6f4ef; border-left: 3px solid #0f7b5f; padding: 8px 10px; margin: 8px 0; font-size: 10pt; }
+  .figs { display: flex; gap: 10px; justify-content: space-between; margin: 8px 0; }
+  .figs figure { margin: 0; flex: 1; text-align: center; }
+  .figs img { width: 100%; border: 1px solid #d9d5cc; border-radius: 6px; }
+  figcaption { font-size: 8.5pt; color: #5f6b70; margin-top: 3px; }
+  code { font-family: Menlo, Consolas, monospace; font-size: 9pt; background: #f1efe9; padding: 0 2px; }
+  .meta td { border: none; padding: 1px 8px 1px 0; font-size: 10pt; }
+  .pb { page-break-before: always; }
+</style>
+</head>
+<body>
+
+<h1>Split<span>Lira</span>: Project 2 Report</h1>
+<p class="sub">CCE395 / MTE395 Special Topics · Project 2 "Idea to Launch" · Team 2 · Fall 2026–2027</p>
+<table class="meta">
+  <tr><td><b>Team</b></td><td>Nabih Harb, Hassan Homayed</td></tr>
+  <tr><td><b>Live app</b></td><td>https://nabihharb.github.io/SplitLira/</td></tr>
+  <tr><td><b>Repository</b></td><td>https://github.com/NabihHarb/SplitLira · graded commit <span class="fill">[FILL: final hash]</span></td></tr>
+</table>
+
+<h2>1. Problem</h2>
+<p>In Lebanon a single restaurant or grocery bill is often paid partly in US dollars and partly in Lebanese lira, by several people at once. Working out who still owes whom means converting at an agreed rate, splitting the total, and netting out what everyone already paid. People do this on a phone calculator, and someone usually ends up over- or under-paying. Most bill-splitting apps assume a single currency, so they don't fit this situation.</p>
+<p><b>User.</b> University students in Lebanon (starting at AUST) who share costs in groups of about 3 to 8 friends and pay with a mix of USD and LBP.</p>
+<p><b>Core feature.</b> One mixed-currency bill split. You enter the bill total, the exchange rate, the people and what each person actually paid in USD and/or LBP. SplitLira shows each person's fair share and the shortest list of payments to settle up, with each payment shown in both currencies.</p>
+
+<h2>2. Design</h2>
+<h3>2.1 Architecture</h3>
+<p>SplitLira is a static web page (HTML, CSS and plain JavaScript modules) with no framework, no build step and no server. It is hosted free on GitHub Pages from the <code>main</code> branch. All inputs stay in the browser. The last bill is kept in <code>localStorage</code>, and the app makes no network requests (acceptance criterion A14).</p>
+<ul>
+  <li><code>src/splitlira.js</code> holds the core logic as pure functions with no DOM access: <code>parseAmount</code>, <code>validate</code>, <code>computeShares</code>, <code>settle</code>, <code>splitBill</code> and <code>summaryText</code>. Because it has no DOM code, the tests can import it directly.</li>
+  <li><code>src/app.js</code> reads the form, calls <code>splitBill</code> on every keystroke and renders the result. It escapes every user-typed name before inserting it into HTML.</li>
+  <li><code>tests/acceptance.test.js</code> has one test per acceptance criterion and runs on Node's built-in test runner (<code>npm test</code>).</li>
+</ul>
+<h3>2.2 Key design decisions</h3>
+<ul>
+  <li><b>Integer cents.</b> Every amount is converted to integer US cents before any arithmetic. This avoids floating-point drift, such as 0.1 + 0.2 not adding up exactly.</li>
+  <li><b>Fair rounding.</b> The bill is split equally. When it does not divide evenly, the leftover cents go one each to the first people in the list, so the shares always add up exactly to the bill. For example, $10 between 3 people gives $3.34, $3.33 and $3.33 (A5).</li>
+  <li><b>LBP display.</b> LBP amounts are rounded to the nearest 1,000 LBP, because smaller notes are not used in practice. Payments may differ from the bill by up to $0.02 to allow for this rounding. The small gap is absorbed so that all balances still settle to exactly zero (R6, A10).</li>
+  <li><b>Shortest settle-up list.</b> A greedy algorithm matches the largest debtor with the largest creditor, which gives at most (people − 1) payments.</li>
+  <li><b>Clear errors.</b> Invalid input never produces a wrong answer: it shows an error message instead. Cases covered include a zero rate, a missing or duplicate name, a negative amount, fewer than 2 or more than 20 people, and payments that don't add up to the bill (R5, A7 to A9).</li>
+  <li><b>Mobile first.</b> Tap targets are at least 44 px, number keyboards open on phones (<code>inputmode</code>), and the layout stacks at widths under 480 px.</li>
+</ul>
+<div class="figs">
+  <figure><img src="fig_input.png" alt="Input form on a phone"><figcaption>Fig. 1: Entering the bill and who paid (phone, 390 px)</figcaption></figure>
+  <figure><img src="fig_result.png" alt="Settle-up result"><figcaption>Fig. 2: Fair share, balances and payments in $ and LBP</figcaption></figure>
+  <figure><img src="fig_error.png" alt="Validation error"><figcaption>Fig. 3: Error when payments don't match the bill</figcaption></figure>
+</div>
+
+<h2>3. Users and what they said</h2>
+<p><b>How we found users.</b> <span class="fill">[FILL: where you shared the link (e.g. family WhatsApp group, friends from other majors, a real dinner outing) and on which dates.]</span> Each person agreed to try the app before using it. They used the live link and then filled in an anonymous feedback form, linked from the app's "Give feedback" button. The form collects no names, emails or payment details.</p>
+<p><b>Evidence.</b> <span class="fill">[FILL: N]</span> feedback form responses, of which <span class="fill">[FILL: N]</span> answered "No" to "Are you a student in the CCE395 / MTE395 class?" (outside the class). Screenshots of the response summary are in Appendix C.</p>
+<table>
+  <tr><th>Question</th><th>Result (N = <span class="fill">[FILL]</span>)</th></tr>
+  <tr><td>Used it for a real bill vs. just tried it</td><td><span class="fill">[FILL: e.g. 6 real / 8 tried]</span></td></tr>
+  <tr><td>Device</td><td><span class="fill">[FILL: phone / laptop / tablet counts]</span></td></tr>
+  <tr><td>Ease of use (1 = very hard, 5 = very easy)</td><td><span class="fill">[FILL: average and distribution]</span></td></tr>
+  <tr><td>Was the result correct?</td><td><span class="fill">[FILL: Yes / Not sure / No]</span></td></tr>
+  <tr><td>Would use it next time</td><td><span class="fill">[FILL: Yes / Maybe / No]</span></td></tr>
+</table>
+<p><b>Main themes from the comments.</b></p>
+<ul>
+  <li><span class="fill">[FILL: theme 1, with one short anonymous quote]</span></li>
+  <li><span class="fill">[FILL: theme 2]</span></li>
+  <li><span class="fill">[FILL: theme 3]</span></li>
+</ul>
+<h3>3.1 Changes made because of feedback</h3>
+<table>
+  <tr><th>Feedback</th><th>Change</th><th>Commit / author</th></tr>
+  <tr><td><span class="fill">[FILL]</span></td><td><span class="fill">[FILL]</span></td><td><span class="fill">[FILL]</span></td></tr>
+  <tr><td><span class="fill">[FILL]</span></td><td><span class="fill">[FILL]</span></td><td><span class="fill">[FILL]</span></td></tr>
+</table>
+
+<h2>4. Results against SPEC.md</h2>
+<p>SPEC.md defines 8 requirements (R1 to R8) and 14 acceptance criteria (A1 to A14) written as Given / When / Then. Each criterion has exactly one automated test. On the graded commit, <code>npm test</code> reports <b>14 passed, 0 failed</b> <span class="fill">[FILL: re-check on the final commit]</span>.</p>
+<table>
+  <tr><th>ID</th><th>Criterion</th><th>Req.</th><th>Result</th></tr>
+  <tr><td>A1</td><td>Simple USD split: $30, 3 people, 2 payments of $10 to the payer</td><td>R1, R3, R4</td><td>Pass</td></tr>
+  <tr><td>A2</td><td>Mixed USD and LBP payments converted correctly</td><td>R2–R4</td><td>Pass</td></tr>
+  <tr><td>A3</td><td>Every payment shown in $ and LBP ($18.00 or 1,620,000 LBP)</td><td>R4, R6</td><td>Pass</td></tr>
+  <tr><td>A4</td><td>Bill total entered in LBP</td><td>R1</td><td>Pass</td></tr>
+  <tr><td>A5</td><td>Uneven division: $3.34 / $3.33 / $3.33 adds up to exactly $10.00</td><td>R3</td><td>Pass</td></tr>
+  <tr><td>A6</td><td>LBP rounded to the nearest 1,000</td><td>R6</td><td>Pass</td></tr>
+  <tr><td>A7</td><td>Payments that don't match the bill give an error, with no settle-up list</td><td>R5</td><td>Pass</td></tr>
+  <tr><td>A8</td><td>Zero rate, missing or duplicate name and negative amount are each reported</td><td>R5</td><td>Pass</td></tr>
+  <tr><td>A9</td><td>Group size limits (1 and 21 people rejected)</td><td>R2, R5</td><td>Pass</td></tr>
+  <tr><td>A10</td><td>6 people with mixed payments: at most 5 payments, and all balances reach 0</td><td>R4, R6</td><td>Pass</td></tr>
+  <tr><td>A11</td><td>Thousands separators and blanks parsed; "12abc" rejected</td><td>R2</td><td>Pass</td></tr>
+  <tr><td>A12</td><td>Already settled: empty list and "Everyone is settled up."</td><td>R4</td><td>Pass</td></tr>
+  <tr><td>A13</td><td>WhatsApp summary contains each share, every payment and the rate</td><td>R8</td><td>Pass</td></tr>
+  <tr><td>A14</td><td>Works without a server: viewport tag, no network calls, localStorage only</td><td>R7</td><td>Pass</td></tr>
+</table>
+<p><b>Manual checks.</b> The live link was opened at phone size (375–390 px) and laptop size (1280 px). The worked example in Fig. 2 ($48 bill at 90,000 LBP/$: Rami paid $30, Lea paid 1,620,000 LBP, Karim paid nothing) gives Karim → Rami $14.00 and Karim → Lea $2.00, which matches a hand calculation.</p>
+
+<h2>5. Limitations</h2>
+<ul>
+  <li><b>Equal split only.</b> Item-by-item or uneven splits, and tips or service charges as separate fields, are out of scope for v1.</li>
+  <li><b>Manual exchange rate.</b> The user types the rate. The app does not fetch a market rate, because that would need a network call and a data source we would have to trust.</li>
+  <li><b>One bill at a time, one device.</b> Nothing is synced between friends, and clearing the browser clears the saved bill.</li>
+  <li><b>Rounding tolerance.</b> Because LBP is rounded to the nearest 1,000, the LBP figure on a payment can differ from the exact conversion by up to 500 LBP. The USD figure is exact.</li>
+  <li><b>Evidence limits.</b> The feedback form is anonymous and self-reported, so we cannot verify that each response is a different person, and the sample is small and drawn from our own circles. <span class="fill">[FILL: any other honest limits found during user testing]</span></li>
+</ul>
+
+<h2 class="pb">Appendix A: AI Use Disclosure</h2>
+<p>AI use was expected in this course and is disclosed in full in <code>AI_USE.md</code> in the repository. Summary:</p>
+<table>
+  <tr><th>Tool</th><th>What it was used for</th></tr>
+  <tr><td>Claude (Anthropic), agent mode in the Claude app</td><td>Read the M2 brief and our M1 files on Moodle. Wrote SPEC.md first, then the core logic, tests, UI and documentation for v1. Created the GitHub repository and set up GitHub Pages. Created the feedback form and drafted this report's structure and design sections.</td></tr>
+  <tr><td>Claude Code with our 3 agents</td><td><span class="fill">[FILL: what you actually ran in Claude Code after v1]</span></td></tr>
+</table>
+<p><b>Key prompts (verbatim or close).</b></p>
+<ol>
+  <li>M2: "now go check what M2 is about and do it also open GitHub and do the project file … and submit what's needed".</li>
+  <li>M3: "what me and Hassan need to do … or you can create a link so we send it to people so they can do them". This prompt led to the feedback form and the in-app "Give feedback" button.</li>
+  <li><span class="fill">[FILL: your best Claude Code prompts, e.g. "use the reviewer agent on my staged changes"]</span></li>
+</ol>
+<p><b>What we checked or fixed ourselves.</b> We ran all tests locally and on the live site. We hand-checked the worked example. AI-written code was reviewed before every commit, and both members can explain every function in <code>splitlira.js</code>. <span class="fill">[FILL: anything you corrected]</span></p>
+
+<h2>Appendix B: AGENTS</h2>
+<p>Three Claude Code agents live in <code>.claude/agents/</code>. Each has one job and a limited set of tools.</p>
+<table>
+  <tr><th>Agent</th><th>Job</th><th>Tools</th><th>Hard limits</th></tr>
+  <tr><td>architect</td><td>Reads SPEC.md and plans each feature as at most 8 small steps, each mapped to acceptance criteria. Flags rounding and scope risks.</td><td>Read, Grep, Glob</td><td>Never edits, creates or deletes files. Refuses features that are not in SPEC.md.</td></tr>
+  <tr><td>tester</td><td>Writes exactly one test per acceptance criterion in <code>tests/</code>, runs <code>npm test</code> and reports pass/fail with expected vs. actual values.</td><td>Read, Write, Bash</td><td>Writes only inside <code>tests/</code>. Never changes app code to make a test pass. No installs or network calls.</td></tr>
+  <tr><td>reviewer</td><td>Reviews <code>git diff</code> before every commit for bugs, leaked secrets and mismatches with the spec. Answers APPROVE or CHANGES NEEDED.</td><td>Read, Grep, Bash</td><td>Never edits. Uses Bash only for read-only commands and tests. Never commits or pushes.</td></tr>
+</table>
+<p><b>Agent log: best and worst moments.</b> These are taken from <code>AI_USE.md</code>.</p>
+<table>
+  <tr><th>Agent</th><th>Best moment (prompt → result)</th><th>Worst moment (prompt → what went wrong)</th></tr>
+  <tr><td>architect</td><td>v1 plan flagged that LBP payments convert to fractions of a cent, which led to the $0.02 tolerance and gap absorption in R6.</td><td><span class="fill">[FILL from a real Claude Code run]</span></td></tr>
+  <tr><td>tester</td><td>Wrote A1–A14. The first run failed because <code>node --test tests/</code> found no files; the script was changed to <code>tests/*.test.js</code> and all 14 then passed.</td><td><span class="fill">[FILL]</span></td></tr>
+  <tr><td>reviewer</td><td>Checked that user-typed names are escaped before going into HTML (an XSS risk) and grepped for secrets; nothing was found.</td><td><span class="fill">[FILL]</span></td></tr>
+</table>
+<p class="box">Note: the v1 agent-log entries above were carried out by Claude in the Claude app, following our agent files. Entries marked FILL must come from real Claude Code runs by the team.</p>
+
+<h2>Appendix C: Evidence of real users</h2>
+<p><span class="fill">[FILL: screenshot of the Google Form response summary (response count + "Are you in CCE395/MTE395?" chart), and 1–2 screenshots of people using the app or of the WhatsApp message where the link was shared (with names and numbers hidden).]</span></p>
+
+</body>
+</html>
