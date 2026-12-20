@@ -7,15 +7,48 @@ export const MIN_PEOPLE = 2;
 export const MAX_PEOPLE = 20;
 // Payments may differ from the bill by up to this many cents (covers LBP rounding).
 export const TOLERANCE_CENTS = 2;
+// Sanity range for the exchange rate (LBP per 1 USD). Catches "89.5" typed for "89,500".
+export const MIN_RATE = 1000;
+export const MAX_RATE = 1000000;
+// Largest bill total or single payment, in cents ($1,000,000). Keeps all math in safe integers.
+export const MAX_CENTS = 100000000;
 
-/** Parse a user-typed amount such as "1,250,000" or "12.5". Empty means 0. */
+// Digits with optional thousands separators (commas or spaces, groups of 3, not mixed),
+// an optional decimal part (a trailing dot is allowed), or a bare ".5".
+const AMOUNT_RE = /^-?(?:(?:\d{1,3}(?:,\d{3})+|\d{1,3}(?: \d{3})+|\d+)(?:\.\d*)?|\.\d+)$/;
+
+/**
+ * Parse a user-typed amount such as "1,250,000", "1 250 000", "12.5" or "5.".
+ * Empty means 0. Anything else (e.g. "12abc", "1,2,3") is NaN.
+ */
 export function parseAmount(value) {
   if (value === undefined || value === null) return 0;
   if (typeof value === 'number') return value;
-  const cleaned = String(value).replace(/[,\s]/g, '');
-  if (cleaned === '') return 0;
-  if (!/^-?\d*\.?\d+$/.test(cleaned)) return NaN;
-  return Number(cleaned);
+  const text = String(value).trim();
+  if (text === '') return 0;
+  if (!AMOUNT_RE.test(text)) return NaN;
+  return Number(text.replace(/[, ]/g, ''));
+}
+
+/**
+ * Parse and check one amount. kind is 'usd' (at most 2 decimals), 'lbp' (whole
+ * number) or 'rate' (decimals allowed). Returns { value, error } where error is
+ * a message starting with label, or null.
+ */
+export function checkAmount(value, kind, label) {
+  const n = parseAmount(value);
+  if (!Number.isFinite(n)) return { value: n, error: `${label} is not a number.` };
+  if (n < 0) return { value: n, error: `${label} cannot be negative.` };
+  const text = value === undefined || value === null ? '' : String(value).trim();
+  const dot = text.indexOf('.');
+  const decimals = dot === -1 ? 0 : text.length - dot - 1;
+  if (kind === 'usd' && decimals > 2) {
+    return { value: n, error: `${label} can have at most 2 decimals.` };
+  }
+  if (kind === 'lbp' && decimals > 0) {
+    return { value: n, error: `${label} must be a whole number of LBP.` };
+  }
+  return { value: n, error: null };
 }
 
 /** Convert USD + LBP to integer cents at the given rate (LBP per 1 USD). */
@@ -51,15 +84,29 @@ export function formatLbp(lbp) {
  */
 export function validate(input) {
   const errors = [];
-  const rate = parseAmount(input.rate);
-  const total = parseAmount(input.total);
   const people = input.people || [];
 
-  if (!Number.isFinite(rate) || rate <= 0) {
+  const rateCheck = checkAmount(input.rate, 'rate', 'Exchange rate');
+  const rate = rateCheck.value;
+  let rateOk = false;
+  if (rateCheck.error) {
+    errors.push(rateCheck.error);
+  } else if (rate <= 0) {
     errors.push('Exchange rate must be a number greater than 0.');
+  } else if (rate < MIN_RATE || rate > MAX_RATE) {
+    errors.push('Exchange rate must be between 1,000 and 1,000,000 LBP per $1.');
+  } else {
+    rateOk = true;
   }
-  if (!Number.isFinite(total) || total <= 0) {
+
+  const totalCheck = checkAmount(input.total, input.currency === 'LBP' ? 'lbp' : 'usd', 'Bill total');
+  const total = totalCheck.value;
+  if (totalCheck.error) {
+    errors.push(totalCheck.error);
+  } else if (total <= 0) {
     errors.push('Bill total must be a number greater than 0.');
+  } else if (rateOk && billToCents(total, input.currency, rate) > MAX_CENTS) {
+    errors.push('Bill total is worth more than $1,000,000.');
   }
   if (input.currency !== 'USD' && input.currency !== 'LBP') {
     errors.push('Bill currency must be USD or LBP.');
@@ -81,10 +128,13 @@ export function validate(input) {
       if (seen.has(key)) errors.push(`The name "${p.name.trim()}" is used twice.`);
       seen.add(key);
     }
-    const usd = parseAmount(p.paidUsd);
-    const lbp = parseAmount(p.paidLbp);
-    if (!Number.isFinite(usd) || usd < 0) errors.push(`${label}: USD paid must be 0 or more.`);
-    if (!Number.isFinite(lbp) || lbp < 0) errors.push(`${label}: LBP paid must be 0 or more.`);
+    const usd = checkAmount(p.paidUsd, 'usd', `${label}: USD paid`);
+    const lbp = checkAmount(p.paidLbp, 'lbp', `${label}: LBP paid`);
+    if (usd.error) errors.push(usd.error);
+    if (lbp.error) errors.push(lbp.error);
+    if (!usd.error && !lbp.error && rateOk && toCents(usd.value, lbp.value, rate) > MAX_CENTS) {
+      errors.push(`${label} paid more than $1,000,000.`);
+    }
   });
 
   if (errors.length === 0) {
@@ -114,7 +164,8 @@ export function billToCents(total, currency, rate) {
  * share converted to LBP (shareLbp, rounded to the nearest 1,000).
  * Leftover cents from uneven division go one each to the first people in the list.
  * The balances always sum to exactly 0 (any tolerance difference is absorbed
- * by the person with the largest payment).
+ * by the person with the largest payment). That row gets gapCents = paid total
+ * minus bill, so for it Paid - Share - gapCents = Balance; every other row has 0.
  */
 export function computeShares(input) {
   const rate = parseAmount(input.rate);
@@ -132,6 +183,7 @@ export function computeShares(input) {
       shareCents,
       shareLbp: centsToLbp(shareCents, rate),
       balanceCents: paidCents - shareCents,
+      gapCents: 0,
     };
   });
 
@@ -143,6 +195,7 @@ export function computeShares(input) {
       if (r.paidCents > rows[idx].paidCents) idx = i;
     });
     rows[idx].balanceCents -= gap;
+    rows[idx].gapCents = gap;
   }
   return rows;
 }
@@ -182,7 +235,63 @@ export function splitBill(input) {
   const rate = parseAmount(input.rate);
   const rows = computeShares(input);
   const payments = settle(rows, rate);
-  return { ok: true, rows, payments, rate };
+  const gapRow = rows.find((r) => r.gapCents !== 0);
+  const gap = gapRow ? { cents: gapRow.gapCents, name: gapRow.name } : null;
+  return { ok: true, rows, payments, rate, gap };
+}
+
+/** One-line explanation of an absorbed rounding gap (R6), or '' if there is none. */
+export function gapNote(gap) {
+  if (!gap || !gap.cents) return '';
+  if (gap.cents > 0) {
+    return `Rounding: payments were ${formatUsd(gap.cents)} over the bill; this was taken from ${gap.name}'s balance.`;
+  }
+  return `Rounding: payments were ${formatUsd(-gap.cents)} under the bill; this was added to ${gap.name}'s balance.`;
+}
+
+const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+const isOptionalString = (v) => v === undefined || typeof v === 'string';
+
+/**
+ * Parse the JSON saved in localStorage. Returns the state object, or null if it
+ * is missing or not in the expected shape (R7). Never throws.
+ */
+export function parseSavedState(json) {
+  try {
+    if (typeof json !== 'string') return null;
+    const state = JSON.parse(json);
+    if (!isPlainObject(state)) return null;
+    if (!['total', 'currency', 'rate'].every((k) => isOptionalString(state[k]))) return null;
+    if (state.people !== undefined) {
+      if (!Array.isArray(state.people) || state.people.length > MAX_PEOPLE) return null;
+      const okPerson = (p) =>
+        isPlainObject(p) && ['name', 'paidUsd', 'paidLbp'].every((k) => isOptionalString(p[k]));
+      if (!state.people.every(okPerson)) return null;
+    }
+    return state;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Copy text with the clipboard API, then a fallback. Both are passed in so this
+ * stays DOM-free and testable. Resolves true only if one of them worked (R8).
+ */
+export async function copyWithFallback(text, { clipboardWrite, fallbackCopy } = {}) {
+  try {
+    if (clipboardWrite) {
+      await clipboardWrite(text);
+      return true;
+    }
+  } catch {
+    /* fall through to the fallback */
+  }
+  try {
+    return fallbackCopy ? fallbackCopy(text) === true : false;
+  } catch {
+    return false;
+  }
 }
 
 /** Plain-text summary for pasting into WhatsApp. */

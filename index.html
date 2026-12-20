@@ -48,6 +48,10 @@
         <button id="reset" type="button" class="secondary">Start over</button>
       </div>
       <p id="copied" class="hint" hidden>Copied!</p>
+      <div id="copy-failed" hidden>
+        <p class="hint">Your browser blocked copying. Copy the summary below by hand.</p>
+        <textarea id="manual-copy" readonly rows="8" aria-label="Summary text"></textarea>
+      </div>
     </section>
 
     <section class="card feedback" aria-labelledby="fb-h">

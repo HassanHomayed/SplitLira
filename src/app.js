@@ -4,6 +4,9 @@ import {
   summaryText,
   formatUsd,
   formatLbp,
+  gapNote,
+  parseSavedState,
+  copyWithFallback,
   MAX_PEOPLE,
 } from './splitlira.js';
 
@@ -59,6 +62,7 @@ function render(input) {
   const resultEl = $('result');
   const started = input.total.trim() !== '' || input.people.some((p) => p.name.trim());
   $('add').disabled = input.people.length >= MAX_PEOPLE;
+  $('copy-failed').hidden = true;
 
   if (!started) {
     errorsEl.innerHTML = '';
@@ -100,10 +104,11 @@ function render(input) {
 
   resultEl.innerHTML = `
     <p class="hint">Split equally. Each person's share is in the table.</p>
-    <table>
+    <div class="table-wrap"><table>
       <thead><tr><th>Name</th><th class="num">Paid</th><th class="num">Share</th><th class="num">Balance</th></tr></thead>
       <tbody>${rows}</tbody>
-    </table>
+    </table></div>
+    ${result.gap ? `<p class="hint">${esc(gapNote(result.gap))}</p>` : ''}
     ${payments}`;
   $('copy').disabled = false;
 }
@@ -118,7 +123,7 @@ function save(input) {
 
 function load() {
   try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+    return parseSavedState(localStorage.getItem(STORAGE_KEY));
   } catch {
     return null;
   }
@@ -151,18 +156,28 @@ $('reset').addEventListener('click', () => init(null));
 $('copy').addEventListener('click', async () => {
   if (!lastResult || !lastResult.ok) return;
   const text = summaryText(lastResult);
-  try {
-    await navigator.clipboard.writeText(text);
-  } catch {
-    const ta = document.createElement('textarea');
-    ta.value = text;
-    document.body.appendChild(ta);
-    ta.select();
-    document.execCommand('copy');
-    ta.remove();
+  const copied = await copyWithFallback(text, {
+    clipboardWrite: navigator.clipboard?.writeText ? (t) => navigator.clipboard.writeText(t) : null,
+    fallbackCopy: (t) => {
+      const ta = document.createElement('textarea');
+      ta.value = t;
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      return ok;
+    },
+  });
+  if (copied) {
+    $('copy-failed').hidden = true;
+    $('copied').hidden = false;
+    setTimeout(() => ($('copied').hidden = true), 1500);
+  } else {
+    $('copied').hidden = true;
+    $('copy-failed').hidden = false;
+    $('manual-copy').value = text;
+    $('manual-copy').select();
   }
-  $('copied').hidden = false;
-  setTimeout(() => ($('copied').hidden = true), 1500);
 });
 
 init(load());
