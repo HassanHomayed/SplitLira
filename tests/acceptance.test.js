@@ -1,4 +1,4 @@
-// One test per acceptance criterion in SPEC.md (A1 to A22).
+// One test per acceptance criterion in SPEC.md (A1 to A23).
 // Run with: npm test   (uses Node's built-in test runner, no installs needed)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -379,4 +379,17 @@ test('A22_mobile_tap_targets_and_narrow_screens', () => {
   const wrap = rules.find((r) => r.selectors.includes('.table-wrap') && /overflow-x\s*:\s*auto/.test(r.body));
   assert.ok(wrap, '.table-wrap with overflow-x: auto not found in style.css');
   assert.match(read('../src/app.js'), /class="table-wrap"[^>]*>\s*<table/);
+});
+
+test('A23_no_break_space_separators', () => {
+  const label = 'Rami: LBP paid';
+  assert.deepEqual(checkAmount('1\u00A0250\u00A0000', 'lbp', label), { value: 1250000, error: null });
+  assert.deepEqual(checkAmount('1\u202F250\u202F000', 'lbp', label), { value: 1250000, error: null });
+  assert.match(checkAmount('1\u00A02\u00A03', 'lbp', label).error, /is not a number/);
+  assert.match(checkAmount('1,250\u00A0000', 'lbp', label).error, /is not a number/);
+  const r = splitBill({
+    total: '2,500,000', currency: 'LBP', rate: '100,000',
+    people: [person('Rami', '', '2\u00A0500\u00A0000'), person('Lea')],
+  });
+  assert.equal(r.ok, true);
 });

@@ -13,9 +13,10 @@ export const MAX_RATE = 1000000;
 // Largest bill total or single payment, in cents ($1,000,000). Keeps all math in safe integers.
 export const MAX_CENTS = 100000000;
 
-// Digits with optional thousands separators (commas or spaces, groups of 3, not mixed),
+// Digits with optional thousands separators in groups of 3: commas, or spaces (a normal
+// space, U+00A0 no-break space or U+202F narrow no-break space); commas and spaces not mixed,
 // an optional decimal part (a trailing dot is allowed), or a bare ".5".
-const AMOUNT_RE = /^-?(?:(?:\d{1,3}(?:,\d{3})+|\d{1,3}(?: \d{3})+|\d+)(?:\.\d*)?|\.\d+)$/;
+const AMOUNT_RE = /^-?(?:(?:\d{1,3}(?:,\d{3})+|\d{1,3}(?:[ \u00A0\u202F]\d{3})+|\d+)(?:\.\d*)?|\.\d+)$/;
 
 /**
  * Parse a user-typed amount such as "1,250,000", "1 250 000", "12.5" or "5.".
@@ -27,7 +28,7 @@ export function parseAmount(value) {
   const text = String(value).trim();
   if (text === '') return 0;
   if (!AMOUNT_RE.test(text)) return NaN;
-  return Number(text.replace(/[, ]/g, ''));
+  return Number(text.replace(/[, \u00A0\u202F]/g, ''));
 }
 
 /**
