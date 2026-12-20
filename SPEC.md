@@ -24,12 +24,13 @@ Accounts and sign-up, saving bills on a server, real payments, uneven or item-by
 |----|-------------|
 | R1 | The user enters a bill total, chooses whether the total is in USD or LBP, and enters the exchange rate in LBP per 1 USD. |
 | R2 | The user enters 2 to 20 people. For each person they enter a name, the USD paid, and the LBP paid. A blank amount counts as 0. Amounts may contain thousands separators (`1,250,000`). |
-| R3 | The bill is split **equally**. Each person's share is shown in USD and LBP. If the bill does not divide evenly, leftover cents go one each to the first people in the list, so the shares always add up to the bill. |
+| R3 | The bill is split **equally**. Each person's own share is shown next to their name in USD and LBP. If the bill does not divide evenly, leftover cents go one each to the first people in the list, so the shares always add up to the bill. |
 | R4 | SplitLira shows a settle-up list. Each line reads "A pays B $X or Y LBP". The list has at most (people − 1) payments, and after the payments every balance is 0. |
 | R5 | Invalid input shows a clear error message and no settle-up list. This covers a missing or zero total, a missing or zero rate, negative amounts, a missing or duplicate name, fewer than 2 or more than 20 people, and payments that do not add up to the bill. |
 | R6 | Rounding: USD is exact to $0.01. LBP amounts are rounded to the nearest 1,000 LBP. Payments may differ from the bill by up to $0.02 (to allow for LBP rounding). Any such gap is absorbed so balances still settle exactly. |
 | R7 | The page works on a phone and a laptop from a public link, without sign-up. Inputs stay in the browser (localStorage only), and no data is sent to a server. |
-| R8 | A "Copy summary" button copies a plain-text summary (each share, every payment in USD and LBP, and the rate) for pasting into WhatsApp. |
+| R8 | A "Copy summary" button copies a plain-text summary (each person's name and own share in USD and LBP, every payment in USD and LBP, and the rate) for pasting into WhatsApp. |
+| R9 | The page has a "Give feedback" link to an anonymous external form and a "Source on GitHub" link. Both are plain links the user chooses to tap. The feedback link opens in a new tab (`target="_blank"`, `rel="noopener"`). The app itself still sends no data (R7). |
 
 ## Acceptance criteria
 
@@ -104,3 +105,13 @@ Then the text contains each share, "Rami pays Lea $18.00 or 1,620,000 LBP" and t
 Given the repository,
 When the page source is checked,
 Then `index.html` has a mobile viewport tag, the app makes no network calls (no `fetch`, `XMLHttpRequest` or external script), and data is only stored in `localStorage`.
+
+**A15: Uneven shares shown per person** (R3, R8)
+Given a $10 bill at 90,000 LBP/$ split between Rami, Lea and Karim, where Rami paid $10,
+When the result and the summary are produced,
+Then the summary lists "Rami: $3.34", "Lea: $3.33" and "Karim: $3.33", each with its LBP equivalent, and does not give one shared amount for everyone.
+
+**A16: Feedback link** (R9)
+Given the repository,
+When `index.html` is checked,
+Then it has a "Give feedback" link to an `https://docs.google.com/forms/` URL with `target="_blank"` and `rel="noopener"`, and the app scripts still make no network calls.

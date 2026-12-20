@@ -1,4 +1,4 @@
-// One test per acceptance criterion in SPEC.md (A1 to A14).
+// One test per acceptance criterion in SPEC.md (A1 to A16).
 // Run with: npm test   (uses Node's built-in test runner, no installs needed)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -154,7 +154,8 @@ test('A13_whatsapp_summary', () => {
     people: [person('Lea', '36'), person('Rami')],
   });
   const text = summaryText(r);
-  assert.match(text, /Each share: \$18\.00 \(1,620,000 LBP\)/);
+  assert.ok(text.includes('Lea: $18.00 (1,620,000 LBP)'), text);
+  assert.ok(text.includes('Rami: $18.00 (1,620,000 LBP)'), text);
   assert.match(text, /Rami pays Lea \$18\.00 or 1,620,000 LBP/);
   assert.match(text, /Rate: 90,000 LBP per \$1/);
 });
@@ -169,4 +170,34 @@ test('A14_works_without_a_server', () => {
     assert.doesNotMatch(src, /\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket/);
   }
   assert.match(app, /localStorage/);
+});
+
+test('A15_uneven_shares_per_person', () => {
+  const r = splitBill({
+    total: '10', currency: 'USD', rate: '90000',
+    people: [person('Rami', '10'), person('Lea', '0'), person('Karim', '0')],
+  });
+  assert.equal(r.ok, true, r.errors && r.errors.join('; '));
+  const text = summaryText(r);
+  const lines = text.split('\n').map((l) => l.trim());
+  assert.ok(lines.includes('Rami: $3.34 (301,000 LBP)'), text);
+  assert.ok(lines.includes('Lea: $3.33 (300,000 LBP)'), text);
+  assert.ok(lines.includes('Karim: $3.33 (300,000 LBP)'), text);
+  assert.doesNotMatch(text, /Each share/);
+  assert.deepEqual(r.rows.map((x) => x.shareLbp), [301000, 300000, 300000]);
+});
+
+test('A16_feedback_link', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  const core = readFileSync(new URL('../src/splitlira.js', import.meta.url), 'utf8');
+  const m = html.match(/<a\b[^>]*>\s*Give feedback\s*<\/a>/);
+  assert.ok(m, 'no "Give feedback" link found in index.html');
+  const tag = m[0];
+  assert.match(tag, /href="https:\/\/docs\.google\.com\/forms\//);
+  assert.match(tag, /target="_blank"/);
+  assert.match(tag, /rel="[^"]*\bnoopener\b[^"]*"/);
+  for (const src of [app, core]) {
+    assert.doesNotMatch(src, /\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket/);
+  }
 });

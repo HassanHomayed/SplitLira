@@ -110,7 +110,8 @@ export function billToCents(total, currency, rate) {
 }
 
 /**
- * Split equally. Returns per-person share and balance in cents.
+ * Split equally. Returns per-person share and balance in cents, plus each
+ * share converted to LBP (shareLbp, rounded to the nearest 1,000).
  * Leftover cents from uneven division go one each to the first people in the list.
  * The balances always sum to exactly 0 (any tolerance difference is absorbed
  * by the person with the largest payment).
@@ -125,7 +126,13 @@ export function computeShares(input) {
   const rows = input.people.map((p, i) => {
     const paidCents = toCents(parseAmount(p.paidUsd), parseAmount(p.paidLbp), rate);
     const shareCents = base + (i < remainder ? 1 : 0);
-    return { name: p.name.trim(), paidCents, shareCents, balanceCents: paidCents - shareCents };
+    return {
+      name: p.name.trim(),
+      paidCents,
+      shareCents,
+      shareLbp: centsToLbp(shareCents, rate),
+      balanceCents: paidCents - shareCents,
+    };
   });
 
   // Absorb the small (<= tolerance) rounding gap so that everything settles to zero.
@@ -182,8 +189,10 @@ export function splitBill(input) {
 export function summaryText(result) {
   if (!result.ok) return '';
   const lines = ['SplitLira summary'];
-  const share = result.rows[0].shareCents;
-  lines.push(`Each share: ${formatUsd(share)} (${formatLbp(centsToLbp(share, result.rate))})`);
+  lines.push('Shares:');
+  result.rows.forEach((r) => {
+    lines.push(`${r.name}: ${formatUsd(r.shareCents)} (${formatLbp(r.shareLbp)})`);
+  });
   if (result.payments.length === 0) {
     lines.push('Everyone is settled up.');
   } else {

@@ -4,7 +4,6 @@ import {
   summaryText,
   formatUsd,
   formatLbp,
-  centsToLbp,
   MAX_PEOPLE,
 } from './splitlira.js';
 
@@ -79,17 +78,15 @@ function render(input) {
   }
 
   errorsEl.innerHTML = '';
-  const rate = result.rate;
   const rows = result.rows
     .map((r) => {
       const cls = r.balanceCents > 0 ? 'pos' : r.balanceCents < 0 ? 'neg' : '';
       return `<tr><td>${esc(r.name)}</td>
         <td class="num">${formatUsd(r.paidCents)}</td>
-        <td class="num">${formatUsd(r.shareCents)}</td>
+        <td class="num">${formatUsd(r.shareCents)}<span class="alt">${formatLbp(r.shareLbp)}</span></td>
         <td class="num ${cls}">${r.balanceCents > 0 ? '+' : ''}${formatUsd(r.balanceCents)}</td></tr>`;
     })
     .join('');
-  const share = result.rows[0].shareCents;
   const payments = result.payments.length
     ? '<ul class="payments">' +
       result.payments
@@ -102,7 +99,7 @@ function render(input) {
     : '<p class="settled">Everyone is settled up. Nobody owes anything.</p>';
 
   resultEl.innerHTML = `
-    <p>Each person's fair share: <b>${formatUsd(share)}</b> (${formatLbp(centsToLbp(share, rate))})</p>
+    <p class="hint">Split equally. Each person's share is in the table.</p>
     <table>
       <thead><tr><th>Name</th><th class="num">Paid</th><th class="num">Share</th><th class="num">Balance</th></tr></thead>
       <tbody>${rows}</tbody>

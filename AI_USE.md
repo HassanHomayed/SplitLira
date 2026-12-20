@@ -22,12 +22,18 @@ AI use is expected in CCE395 and is disclosed here. Both team members can explai
 | 2026-12-12 | Architect role | Plan v1 from SPEC.md: keep the pure logic in `src/splitlira.js` and the DOM in `src/app.js`, do the math in integer cents, flag rounding and tolerance risks | Plan followed. Risk flagged: LBP payments convert to fractions of a cent, so a $0.02 tolerance plus gap absorption were added (R6). |
 | 2026-12-12 | Tester role | Write A1 to A14 and run `npm test` | First run failed because `node --test tests/` did not find the files. Changed to `node --test tests/*.test.js`. 14/14 pass. |
 | 2026-12-12 | Reviewer role | Grep for secrets, check against the spec, check XSS on names | No secrets. User names are escaped with `esc()` before being put into HTML. APPROVE. |
+| 2026-12-20 | reviewer (Claude Code), run by Hassan | Review the whole project, not only the diff, for bugs, edge cases and mismatches with SPEC.md | CHANGES NEEDED. 14/14 tests passed, but two blocking issues: the summary and results table showed the first person's share as everyone's share (wrong on uneven splits, e.g. $10 split 3 ways), and the feedback link had no spec entry. 8 low-severity notes kept for later. |
+| 2026-12-20 | architect (Claude Code), run by Hassan | Plan the fix for both blocking issues after SPEC.md was updated (R3/R8 wording, new R9, A15, A16) | Plan: add `shareLbp` to each row in `computeShares` so the UI does no currency math, print one share line per person in `summaryText`, show LBP under USD in the Share cell, rewrite the A13 check, add A15 and A16. Flagged that `index.html` already met A16. Plan followed. |
+| 2026-12-20 | tester (Claude Code), run by Hassan | Update A13 and add A15 and A16 in `tests/acceptance.test.js`, then run `npm test` | A13 rewritten for the new per-person summary lines. A15 and A16 added. 16/16 pass. |
+| 2026-12-20 | reviewer (Claude Code), run by Hassan | Review the uncommitted diff for the two fixes | APPROVE, 16/16 pass. Notes, not blocking: check the table at 360px with very large LBP totals; A16 does not check the GitHub link; per-person LBP shares are rounded separately, so they can add up to slightly more or less than the bill in LBP (allowed by R6). |
 
 > The v1 entries above were done by Claude in the Claude app following our agent instructions. From now on, run the agents in Claude Code (`claude` in the repo, then for example "use the reviewer agent on my staged changes") and add a row for each real run.
 
 ## What we fixed or changed from the AI output
 - Test script glob fixed (see the agent log).
 - The A10 test data was adjusted so that the payments really add up to the bill.
+- Uneven splits: the summary and results table showed one "each share" amount taken from the first person, so on a $10 bill split 3 ways two people were told $3.34 instead of $3.33. Each person's own share is now shown in USD and LBP (A15).
+- The feedback link was added before the spec covered it. SPEC.md now has R9 and A16 for it.
 - Mobile layout: person rows now stack (name on its own line, then $ / LBP / remove) at widths under 480px.
 
 ## What the AI did not do
