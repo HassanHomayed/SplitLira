@@ -23,7 +23,7 @@ Accounts and sign-up, saving bills on a server, real payments, uneven or item-by
 | ID | Requirement |
 |----|-------------|
 | R1 | The user enters a bill total, chooses whether the total is in USD or LBP, and enters the exchange rate in LBP per 1 USD. |
-| R2 | The user enters 2 to 20 people. For each person they enter a name, the USD paid, and the LBP paid. A blank amount counts as 0. Amounts may contain thousands separators (`1,250,000` or `1 250 000`), but only in groups of 3 digits (`1,2,3` is rejected). A trailing dot (`5.`) reads as `5`. USD amounts have at most 2 decimals, and LBP amounts are whole numbers. |
+| R2 | The user enters 2 to 20 people. For each person they enter a name, the USD paid, and the LBP paid. A blank amount counts as 0. Amounts may contain thousands separators (`1,250,000` or `1 250 000`), but only in groups of 3 digits (`1,2,3` is rejected). A space separator may be a normal space, a no-break space (U+00A0) or a narrow no-break space (U+202F), as pasted from phones and French-format numbers. Commas and spaces are not mixed in one amount; the three kinds of space may be mixed. A trailing dot (`5.`) reads as `5`. USD amounts have at most 2 decimals, and LBP amounts are whole numbers. |
 | R3 | The bill is split **equally**. Each person's own share is shown next to their name in USD and LBP. If the bill does not divide evenly, leftover cents go one each to the first people in the list, so the shares always add up to the bill. |
 | R4 | SplitLira shows a settle-up list. Each line reads "A pays B $X or Y LBP". The list has at most (people − 1) payments, and after the payments every balance is 0. |
 | R5 | Invalid input shows a clear error message and no settle-up list. This covers a missing or zero total, a missing or zero rate, a rate outside 1,000 to 1,000,000 LBP per $1 (catches `89.5` typed for `89,500`), an amount that is not a number (the message says "is not a number"), negative amounts (the message says "cannot be negative"), a bill total or a person's payment worth more than $1,000,000, a missing or duplicate name, fewer than 2 or more than 20 people, and payments that add up to less or more than the bill. |
@@ -145,3 +145,8 @@ Then the page does not say "Copied!", it says copying failed, and it shows the s
 Given `style.css` and `index.html`,
 When they are checked,
 Then inputs, selects, buttons and link buttons have a minimum height of at least 44px, footer links have a tap area of at least 44px, and the result table is inside a wrapper that scrolls horizontally (`overflow-x: auto`).
+
+**A23: No-break spaces as thousands separators** (R2)
+Given amounts typed as "1\u00A0250\u00A0000" (no-break spaces) and "1\u202F250\u202F000" (narrow no-break spaces),
+When they are parsed and validated as LBP paid,
+Then both read as 1250000 with no error, a bill paid with such an amount splits successfully, and "1\u00A02\u00A03" and "1,250\u00A0000" are still not a number.
