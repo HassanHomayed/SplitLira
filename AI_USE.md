@@ -33,7 +33,7 @@ AI use is expected in CCE395 and is disclosed here. Both team members can explai
 | 2026-12-20 | tester (Claude Code), run by Hassan | Add A23 and run `npm test` | A23 added. 23/23 pass. Fixed: the first write turned the `\u` escapes into raw invisible characters; replaced them with escape text and re-ran. |
 | 2026-12-20 | reviewer (Claude Code), run by Hassan | Review the uncommitted diff for the no-break space fix | APPROVE, 23/23 pass, no raw invisible characters in any file. Suggested two wording-only SPEC.md clarifications (mixing kinds of space is allowed; A23 also covers an end-to-end split), which were applied. |
 
-> The v1 entries above were done by Claude in the Claude app following our agent instructions. From now on, run the agents in Claude Code (`claude` in the repo, then for example "use the reviewer agent on my staged changes") and add a row for each real run.
+> The 2026-12-12 entries were done by Claude in the Claude app following our agent files. The 2026-12-20 entries are real runs of our agents in Claude Code.
 
 ## What we fixed or changed from the AI output
 - Test script glob fixed (see the agent log).

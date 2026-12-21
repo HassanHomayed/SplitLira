@@ -37,6 +37,7 @@ Or use any static server, for example `python3 -m http.server`, and open the pri
 | `SPEC.md` | Requirements R1 to R9 and acceptance criteria A1 to A23 (Given / When / Then) |
 | `tests/acceptance.test.js` | One test per acceptance criterion |
 | `docs/MANUAL_TEST.md` | Manual test results on the live link (iPhone and MacBook Air, Safari) |
+| `docs/report.pdf` | Final report submitted for M3 |
 | `.claude/agents/` | Our 3 Claude Code agents: `architect`, `tester`, `reviewer` |
 | `CLAUDE.md` | Project rules for Claude |
 | `AI_USE.md` | AI use disclosure: tools, prompts, agent log, fixes |
