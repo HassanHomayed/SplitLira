@@ -38,7 +38,7 @@ Grading: working product vs spec 20 · real users and improvement 15 (10+ users,
 - Collaborators: HassanHomayed accepted (collaborator since Dec 12). MarounAttiehAUST's invite was re-sent on Dec 19 and is pending.
 - Feedback form: 10 responses, 7 from outside the class.
 - M3: submitted on Dec 20 with graded commit 11b5e0e, report.pdf and the form summary.
-- Report: report.pdf was submitted for M3. docs/report.html in the repo is an earlier draft.
+- Report: docs/report.pdf is the final report submitted for M3.
 
 ## Remaining work
 1. Prepare the 10-minute demo and the individual oral for Tue Dec 22.
